@@ -6,16 +6,23 @@ Type on the custom keyboard, shake the phone to shrink it toward your selected h
 
 ## Status
 
-The React + TypeScript + Vite prototype now has a mobile-first dark notes interface, an edge-to-edge keyboard, and a modal settings panel. The original shake detector and cooldown are preserved. The project owner confirmed the prototype worked on their phone over HTTPS before hold-to-delete and saved preferences were added. No participant study has been conducted.
+The prototype uses React, TypeScript, and Vite. On December 8, 2026, the project owner retested the updated keyboard in iPhone Safari over HTTPS and reported that typing worked well after the duplicate-tap fix. A participant study is planned.
 
 ## Features
 
-- Custom QWERTY keyboard with shift, numbers, punctuation, space, return, and backspace
-- Edge-to-edge full-width mobile keyboard and left/right compact modes with a restore arrow
-- Manual left/right hand preference
-- Adjustable compact width and shake threshold
-- Motion permission handling and sensor diagnostics
-- Short cooldown between shake-triggered switches
+- Shake or use the manual toggle to switch between full width and a compact keyboard aligned to either hand.
+- Choose the compact width and shake sensitivity in Settings. These preferences persist across reloads.
+- Tap Shift for one capital, double-tap for Caps Lock, and tap again to unlock. Use numbers, punctuation, space, return, or hold backspace to delete repeatedly.
+- Write a free-form note or copy a fixed practice sentence with highlighted errors. Compare typing speeds by layout in Settings.
+- Enable or pause motion from the main screen. Settings shows sensor samples and gesture switches.
+
+## Typing speed and sentence practice
+
+Choose Free typing for a note or Sentence practice to copy the same prompt using each layout. Correct highlighted mistakes with backspace. Retry starts the sentence again. Switching activities preserves the note and practice progress for this visit.
+
+WPM uses five characters per word and measures from the first edit to the last. A score appears after five seconds of typing. Completing the whole sentence in one uninterrupted run also produces a score for faster attempts. Spaces count, deletions remove credit, and practice credits only the matching prefix. Ten seconds without an edit ends the run at the last edit. The next run starts fresh. Reset WPM clears all speed measurements immediately and preserves the text.
+
+Settings shows time-weighted speeds and measured time for full width, compact left, and compact right within the selected activity. Changing layout, opening Settings, or leaving the tab ends the run. Hardware typing has a separate score. Switching input devices starts a new measurement.
 
 ## Development
 
@@ -75,9 +82,9 @@ The manual toggle verifies layout only, not sensor detection.
 
 ## Limitations
 
-Physical iPhone regression checks remain outstanding for this version, including Safari browser chrome, home-indicator insets, motion permission, real shakes, cooldown, accidental activation, and background/resume.
+The Safari typing retest covered everyday keyboard use. The full device checklist also covers Safari browser chrome, home-indicator insets, motion permission, real shakes, cooldown, accidental activation, and background/resume.
 
-The keyboard works only inside this page; it is not a system keyboard. Holding hand is selected manually. There is no autocorrect or arbitrary caret placement yet. Tap Shift once for the next capital, double-tap it for Caps Lock, and tap again to unlock. Holding backspace deletes repeatedly. Hand, compact width, and sensitivity persist across reloads when browser storage is available. Entered text resets on reload. The writing area is read-only to avoid opening the native phone keyboard; use the custom keys. Physical-phone regression tests remain necessary after changes.
+The keyboard works only inside this page; it is not a system keyboard. Holding hand is selected manually. There is no autocorrect or arbitrary caret placement yet. Hand, compact width, and sensitivity persist across reloads when browser storage is available. Entered text resets on reload. The writing area is read-only to avoid opening the native phone keyboard; use the custom keys. Physical-phone regression tests remain necessary after changes.
 
 ## Privacy
 
@@ -86,11 +93,3 @@ Application code keeps entered text in page memory and does not send it to a ser
 ## Research plan
 
 Later evaluation will compare full-width typing, manual compact-mode activation, and shake activation. Planned measures include activation time, typing speed, text errors, accidental activation, and perceived comfort. Evaluation is deferred until after the progress presentation.
-
-## Typing speed and sentence practice
-
-Choose Free typing for a note or Sentence practice to copy the same prompt using each layout. Correct highlighted mistakes with backspace. Retry starts the sentence again. Switching activities preserves the note and practice progress for this visit.
-
-WPM uses five characters per word and measures from the first edit to the last. A score appears after five seconds of typing. Completing the whole sentence in one uninterrupted run also produces a score for faster attempts. Spaces count, deletions remove credit, and practice credits only the matching prefix. Ten seconds without an edit ends the run at the last edit. The next run starts fresh. Reset WPM clears all speed measurements immediately and preserves the text.
-
-Settings shows time-weighted speeds and measured time for full width, compact left, and compact right within the selected activity. Changing layout, opening Settings, or leaving the tab ends the run. Hardware typing has a separate score. Switching input devices starts a new measurement.
