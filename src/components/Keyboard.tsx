@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import type { Hand } from "../types";
 
 interface Props {
@@ -42,7 +42,8 @@ export function Keyboard({
   onPress,
   onToggle,
 }: Props) {
-  const pointerType = useRef("");
+  const keys = useRef<HTMLDivElement>(null);
+  const eraseContact = useRef<number | null>(null);
   const repeatPointer = useRef<number | null>(null);
   function focusText() {
     document.getElementById("text")?.focus({ preventScroll: true });
@@ -53,6 +54,7 @@ export function Keyboard({
     window.clearTimeout(timer.current);
     timer.current = undefined;
     repeatPointer.current = null;
+    eraseContact.current = null;
   }
   useEffect(() => {
     function stopWhenHidden() {
@@ -77,6 +79,59 @@ export function Keyboard({
     }
     timer.current = window.setTimeout(erase, 450);
   }
+  const handleTouchStart = useEffectEvent((event: TouchEvent) => {
+    for (const touch of Array.from(event.changedTouches)) {
+      const button =
+        touch.target instanceof Element
+          ? touch.target.closest<HTMLButtonElement>("button[data-key]")
+          : null;
+      const key = button?.dataset.key;
+      if (!key) continue;
+      // Cancel native click synthesis at the touch source, including WebKit's mouse-style click.
+      event.preventDefault();
+      if (key === "backspace") {
+        startRepeat(touch.identifier);
+        eraseContact.current = touch.identifier;
+      } else {
+        onPress(key);
+        focusText();
+      }
+    }
+  });
+  const handleTouchEnd = useEffectEvent((event: TouchEvent) => {
+    if (event.cancelable) event.preventDefault();
+    for (const touch of Array.from(event.changedTouches)) {
+      if (touch.identifier !== eraseContact.current) continue;
+      stopRepeat();
+      if (!repeated.current && event.type === "touchend") {
+        onPress("backspace");
+        focusText();
+      }
+    }
+  });
+  useEffect(() => {
+    const board = keys.current;
+    if (!board) return;
+    const start = (event: TouchEvent) => handleTouchStart(event);
+    const end = (event: TouchEvent) => handleTouchEnd(event);
+    const move = (event: TouchEvent) => {
+      for (const touch of Array.from(event.changedTouches)) {
+        if (touch.identifier !== eraseContact.current) continue;
+        const hit = document.elementFromPoint(touch.clientX, touch.clientY);
+        if (!hit?.closest('[data-key="backspace"]')) stopRepeat();
+      }
+    };
+    board.addEventListener("touchstart", start, { passive: false });
+    board.addEventListener("touchend", end, { passive: false });
+    board.addEventListener("touchcancel", end);
+    board.addEventListener("touchmove", move);
+    return () => {
+      board.removeEventListener("touchstart", start);
+      board.removeEventListener("touchend", end);
+      board.removeEventListener("touchcancel", end);
+      board.removeEventListener("touchmove", move);
+    };
+  }, []);
   return (
     <div className="keyboardArea" data-hand={hand} data-compact={compact}>
       <div className="keyboardTop">
@@ -111,6 +166,7 @@ export function Keyboard({
         )}
         <div
           id="keyboard"
+          ref={keys}
           style={{
             width: compact ? `${width}%` : "100%",
             marginLeft: hand === "right" ? "auto" : "0",
@@ -134,6 +190,7 @@ export function Keyboard({
                     .filter(Boolean)
                     .join(" ")}
                   aria-label={key}
+                  data-key={key}
                   aria-pressed={key === "shift" ? shift || capsLock : undefined}
                   title={
                     key === "shift"
@@ -144,16 +201,8 @@ export function Keyboard({
                   }
                   onPointerDown={(event) => {
                     const button = event.currentTarget;
-                    if (event.button !== 0) return;
-                    pointerType.current = event.pointerType;
-                    if (event.pointerType === "touch") {
-                      event.preventDefault();
-                      if (key !== "backspace") {
-                        onPress(key);
-                        focusText();
-                        return;
-                      }
-                    }
+                    if (event.button !== 0 || event.pointerType === "touch")
+                      return;
                     if (key === "backspace") {
                       if (button.hasPointerCapture?.(event.pointerId))
                         button.releasePointerCapture(event.pointerId);
@@ -162,30 +211,29 @@ export function Keyboard({
                   }}
                   onPointerUp={(event) => {
                     if (
+                      event.pointerType === "touch" ||
                       key !== "backspace" ||
                       repeatPointer.current !== event.pointerId
                     )
                       return;
                     stopRepeat();
-                    if (event.pointerType === "touch" && !repeated.current) {
-                      onPress(key);
-                      focusText();
-                    }
                   }}
                   onPointerLeave={(event) => {
-                    if (repeatPointer.current === event.pointerId) stopRepeat();
+                    if (
+                      event.pointerType !== "touch" &&
+                      repeatPointer.current === event.pointerId
+                    )
+                      stopRepeat();
                   }}
                   onPointerCancel={(event) => {
-                    if (repeatPointer.current === event.pointerId) stopRepeat();
+                    if (
+                      event.pointerType !== "touch" &&
+                      repeatPointer.current === event.pointerId
+                    )
+                      stopRepeat();
                   }}
                   onBlur={key === "backspace" ? stopRepeat : undefined}
                   onClick={(event) => {
-                    if (
-                      event.detail > 0 &&
-                      ((event.nativeEvent as PointerEvent).pointerType ||
-                        pointerType.current) === "touch"
-                    )
-                      return;
                     if (
                       key !== "backspace" ||
                       event.detail === 0 ||

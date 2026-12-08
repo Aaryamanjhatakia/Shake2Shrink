@@ -353,25 +353,22 @@ it("keeps Caps Lock through spaces and numeric input, then unlocks", () => {
 });
 it("counts overlapping touch contacts once even if only the primary gets a click", () => {
   mount();
-  const touch = (name: string, id: number, primary: boolean) => {
+  const touch = (name: string, id: number) => {
     const button = screen.getByRole("button", { name });
-    fireEvent.pointerDown(button, {
-      button: 0,
-      pointerType: "touch",
-      pointerId: id,
-      isPrimary: primary,
-    });
-    return () => {
-      fireEvent.pointerUp(button, { pointerType: "touch", pointerId: id });
-      if (primary) fireEvent.click(button, { detail: 1 });
-    };
+    const changedTouches = [{ target: button, identifier: id }];
+    expect(
+      fireEvent.touchStart(button, { changedTouches, cancelable: true }),
+    ).toBe(false);
+    return () =>
+      expect(
+        fireEvent.touchEnd(button, { changedTouches, cancelable: true }),
+      ).toBe(false);
   };
-  const shift = touch("shift", 1, true);
-  const letter = touch("a", 2, false);
+  const shift = touch("shift", 1);
+  const letter = touch("a", 2);
   letter();
   shift();
-  const space = touch("space", 3, true);
-  space();
+  touch("space", 3)();
   expect(screen.getByRole("textbox").textContent).toBe("A ");
 });
 it("records hardware typing separately and transfers focus from a control on the first letter", () => {
@@ -396,15 +393,13 @@ it("records hardware typing separately and transfers focus from a control on the
 it("handles the compatibility click after touching the numeric toggle exactly once", () => {
   mount();
   const toggle = screen.getByRole("button", { name: "123" });
-  fireEvent.pointerDown(toggle, {
-    pointerType: "touch",
-    button: 0,
-    pointerId: 1,
-    isPrimary: true,
-  });
-  const abc = screen.getByRole("button", { name: "ABC" });
-  fireEvent.pointerUp(abc, { pointerType: "touch", pointerId: 1 });
-  fireEvent.click(abc, { detail: 1 });
+  const changedTouches = [{ target: toggle, identifier: 1 }];
+  expect(
+    fireEvent.touchStart(toggle, { changedTouches, cancelable: true }),
+  ).toBe(false);
+  expect(fireEvent.touchEnd(toggle, { changedTouches, cancelable: true })).toBe(
+    false,
+  );
   click("9");
   expect(screen.getByRole("textbox").textContent).toBe("9");
 });
