@@ -7,11 +7,46 @@ import { useKeyboard } from "./hooks/useKeyboard";
 import { useMotion } from "./hooks/useMotion";
 import type { Hand } from "./types";
 
+const storageKey = "shake2shrink.preferences";
+
+function readPreferences() {
+  const defaults = { hand: "right" as Hand, width: 78, sensitivity: 13 };
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) || "{}");
+    return {
+      hand: saved.hand === "left" ? ("left" as const) : defaults.hand,
+      width:
+        Number.isInteger(saved.width) && saved.width >= 65 && saved.width <= 90
+          ? Number(saved.width)
+          : defaults.width,
+      sensitivity:
+        Number.isInteger(saved.sensitivity) &&
+        saved.sensitivity >= 6 &&
+        saved.sensitivity <= 20
+          ? Number(saved.sensitivity)
+          : defaults.sensitivity,
+    };
+  } catch {
+    return defaults;
+  }
+}
+
 export function App() {
+  const [initial] = useState(readPreferences);
   const [compact, setCompact] = useState(false);
-  const [hand, setHand] = useState<Hand>("right");
-  const [width, setWidth] = useState(78);
-  const [sensitivity, setSensitivity] = useState(13);
+  const [hand, setHand] = useState<Hand>(initial.hand);
+  const [width, setWidth] = useState(initial.width);
+  const [sensitivity, setSensitivity] = useState(initial.sensitivity);
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify({ hand, width, sensitivity }),
+      );
+    } catch {
+      // Settings still work for this session when browser storage is unavailable.
+    }
+  }, [hand, width, sensitivity]);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [feedback, setFeedback] = useState("");
   const settingsButton = useRef<HTMLButtonElement>(null);

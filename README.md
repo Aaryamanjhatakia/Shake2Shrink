@@ -6,7 +6,7 @@ Type on the custom keyboard, shake the phone to shrink it toward your selected h
 
 ## Status
 
-The React + TypeScript + Vite prototype now has a mobile-first dark notes interface, an edge-to-edge keyboard, and a modal settings panel. The original shake detector and cooldown are preserved. The project owner previously tested the baseline on an iPhone; the redesigned version still needs physical-phone regression testing. No participant study has been conducted.
+The React + TypeScript + Vite prototype now has a mobile-first dark notes interface, an edge-to-edge keyboard, and a modal settings panel. The original shake detector and cooldown are preserved. The project owner confirmed the prototype worked on their phone over HTTPS before hold-to-delete and saved preferences were added. No participant study has been conducted.
 
 ## Features
 
@@ -19,7 +19,7 @@ The React + TypeScript + Vite prototype now has a mobile-first dark notes interf
 
 ## Development
 
-Use Node.js 22.12 or newer (Node 24 is supported). Open this folder in VS Code, then run:
+Use Node.js 22.13+ on the Node 22 line, Node 24, or Node 26 and newer. Open this folder in VS Code, then run:
 
 ```powershell
 npm ci
@@ -50,9 +50,8 @@ Motion testing on a phone requires HTTPS. An HTTP LAN address or local file is n
 - `src/styles.css`: existing responsive layout and reduced-motion styling
 - `src/**/*.test.tsx` and `src/**/*.test.ts`: migration regression checks
 - `index.html`, `vite.config.ts`, `tsconfig.json`: entry point and tooling
-- `NEXT_STEPS.md`: redesign status and follow-up scope
 
-React owns the UI and its state. Sensor listeners and timers are cleaned up when paused or unmounted. Text and preferences remain in memory only; there is no backend or evaluation logging.
+React owns the UI and its state. Sensor listeners and timers are cleaned up when paused or unmounted. Text stays in memory and keyboard preferences use local browser storage; there is no backend or evaluation logging.
 
 ## Phone test
 
@@ -66,6 +65,9 @@ React owns the UI and its state. Sensor listeners and timers are cleaned up when
 8. Use the arrow beside the compact keyboard to restore full width. Verify the keyboard reaches both screen edges in full mode and clears the home indicator.
 9. Type a long note; the writing area should scroll while the keyboard stays at the bottom. Tap the writing area and confirm the native keyboard stays closed.
 10. Switch away from Safari and return; verify shakes still work and ordinary typing does not trigger a switch.
+11. Tap backspace once, then hold it. Verify that it deletes repeatedly during the hold and stops when you release it or slide off the key.
+12. Rotate to landscape and verify the writing area, Clear button, and bottom keyboard row remain usable.
+13. Change hand, width, and sensitivity, then reload. Verify the settings return and the note is empty.
 
 To test an updated build, run `npm run build`, upload `dist/` to your HTTPS host, and open that address directly in Safari. A configured HTTPS tunnel to `npm run dev` is also suitable for live development; this project does not configure a tunnel automatically.
 
@@ -73,9 +75,9 @@ The manual toggle verifies layout only, not sensor detection.
 
 ## Limitations
 
-Redesign verification (November 5, 2026): see `VERIFICATION.md` for automated test results and real-browser layout measurements. Physical iPhone checks remain outstanding, including Safari browser chrome, home-indicator insets, motion permission, real shakes, cooldown, accidental activation, and background/resume.
+Physical iPhone regression checks remain outstanding for this version, including Safari browser chrome, home-indicator insets, motion permission, real shakes, cooldown, accidental activation, and background/resume.
 
-The keyboard works only inside this page; it is not a system keyboard. Holding hand is selected manually. There is no autocorrect, arbitrary caret placement, or hold-to-repeat deletion yet. Settings and entered text reset on reload. The writing area is read-only to avoid opening the native phone keyboard; use the custom keys. Physical-phone regression tests remain necessary after changes.
+The keyboard works only inside this page; it is not a system keyboard. Holding hand is selected manually. There is no autocorrect or arbitrary caret placement yet. Holding backspace deletes repeatedly. Hand, compact width, and sensitivity persist across reloads when browser storage is available. Entered text resets on reload. The writing area is read-only to avoid opening the native phone keyboard; use the custom keys. Physical-phone regression tests remain necessary after changes.
 
 ## Privacy
 

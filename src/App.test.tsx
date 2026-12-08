@@ -19,6 +19,7 @@ beforeAll(() => {
 });
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -113,6 +114,76 @@ describe("keyboard migration", () => {
     click("Close settings");
     click("Clear");
     expect(screen.getByText("0 characters")).toBeTruthy();
+  });
+
+  it("accepts hardware typing while a custom key has focus", () => {
+    mount();
+    const key = screen.getByRole("button", { name: "q" });
+    key.focus();
+    fireEvent.click(key);
+    fireEvent.keyDown(key, { key: "z" });
+    expect(screen.getByRole("textbox").textContent).toBe("qz");
+    fireEvent.keyDown(key, { key: "Backspace" });
+    expect(screen.getByRole("textbox").textContent).toBe("q");
+    expect(fireEvent.keyDown(key, { key: "Enter" })).toBe(true);
+    expect(fireEvent.keyDown(key, { key: " " })).toBe(true);
+    expect(screen.getByRole("textbox").textContent).toBe("q");
+  });
+
+  it.each(["pointerUp", "pointerCancel", "pointerLeave"] as const)(
+    "stops backspace repeat on %s",
+    (stopEvent) => {
+      vi.useFakeTimers();
+      mount();
+      const note = screen.getByRole("textbox");
+      for (const key of "abcdef") fireEvent.keyDown(note, { key });
+      const backspace = screen.getByRole("button", { name: "backspace" });
+
+      fireEvent.pointerDown(backspace, { isPrimary: true, button: 0 });
+      act(() => vi.advanceTimersByTime(449));
+      expect(note.textContent).toBe("abcdef");
+      act(() => vi.advanceTimersByTime(86));
+      expect(note.textContent).toBe("abcd");
+
+      fireEvent[stopEvent](backspace);
+      if (stopEvent === "pointerUp") fireEvent.click(backspace, { detail: 1 });
+      act(() => vi.advanceTimersByTime(500));
+      expect(note.textContent).toBe("abcd");
+
+      fireEvent.pointerDown(backspace, { isPrimary: true, button: 0 });
+      fireEvent.pointerUp(backspace);
+      fireEvent.click(backspace, { detail: 1 });
+      expect(note.textContent).toBe("abc");
+    },
+  );
+
+  it("restores all preferences on a fresh mount and keeps notes in memory", () => {
+    const view = mount();
+    click("q");
+    click("Open settings");
+    click("← Left hand");
+    fireEvent.change(screen.getByRole("slider", { name: /Compact width/ }), {
+      target: { value: "70" },
+    });
+    fireEvent.change(
+      screen.getByRole("slider", { name: /Shake sensitivity/ }),
+      {
+        target: { value: "18" },
+      },
+    );
+    view.unmount();
+
+    mount();
+    expect(screen.getByText("0 characters")).toBeTruthy();
+    click("Manual layout toggle");
+    expect(screen.getByText(/One-handed .*left/)).toBeTruthy();
+    expect(document.getElementById("keyboard")?.style.width).toBe("70%");
+    click("Open settings");
+    expect(
+      screen.getByRole<HTMLInputElement>("slider", {
+        name: /Shake sensitivity/,
+      }).value,
+    ).toBe("18");
   });
 
   it("keeps motion opt-in and handles denied, unsupported, and insecure access", async () => {

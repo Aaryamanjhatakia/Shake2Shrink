@@ -37,15 +37,16 @@ export function useKeyboard(paused = false) {
   });
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (
-        paused ||
-        (event.target instanceof Element &&
-          event.target.matches("input,button,summary")) ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.altKey
-      )
-        return;
+      if (paused || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.target instanceof Element) {
+        if (event.target.matches("input,textarea,select")) return;
+        // Leave the native activation keys available when a control has focus.
+        if (
+          (event.key === " " || event.key === "Enter") &&
+          event.target.closest("button,summary")
+        )
+          return;
+      }
       if (event.key === "Backspace" || event.key === "Enter") {
         event.preventDefault();
         dispatch({

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import type { Hand } from "../types";
 
 interface Props {
@@ -39,6 +40,29 @@ export function Keyboard({
   onPress,
   onToggle,
 }: Props) {
+  const timer = useRef<number | undefined>(undefined);
+  const repeated = useRef(false);
+  function stopRepeat() {
+    window.clearTimeout(timer.current);
+    timer.current = undefined;
+  }
+  useEffect(() => {
+    window.addEventListener("blur", stopRepeat);
+    return () => {
+      stopRepeat();
+      window.removeEventListener("blur", stopRepeat);
+    };
+  }, []);
+  function startRepeat() {
+    stopRepeat();
+    repeated.current = false;
+    function erase() {
+      repeated.current = true;
+      onPress("backspace");
+      timer.current = window.setTimeout(erase, 85);
+    }
+    timer.current = window.setTimeout(erase, 450);
+  }
   return (
     <div className="keyboardArea" data-hand={hand} data-compact={compact}>
       <div className="keyboardTop">
@@ -91,7 +115,34 @@ export function Keyboard({
                     .join(" ")}
                   aria-label={key}
                   aria-pressed={key === "shift" ? shift : undefined}
-                  onClick={() => onPress(key)}
+                  onPointerDown={(event) => {
+                    if (
+                      key === "backspace" &&
+                      event.isPrimary &&
+                      event.button === 0
+                    ) {
+                      if (
+                        event.currentTarget.hasPointerCapture?.(event.pointerId)
+                      )
+                        event.currentTarget.releasePointerCapture(
+                          event.pointerId,
+                        );
+                      startRepeat();
+                    }
+                  }}
+                  onPointerUp={stopRepeat}
+                  onPointerLeave={stopRepeat}
+                  onPointerCancel={stopRepeat}
+                  onBlur={key === "backspace" ? stopRepeat : undefined}
+                  onClick={(event) => {
+                    if (
+                      key !== "backspace" ||
+                      event.detail === 0 ||
+                      !repeated.current
+                    )
+                      onPress(key);
+                    repeated.current = false;
+                  }}
                 >
                   {labels[key] || (shift ? key.toUpperCase() : key)}
                 </button>

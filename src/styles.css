@@ -408,24 +408,67 @@ input[type="range"] {
   }
 }
 @media (max-height: 540px) {
+  .workspace {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 360px;
+    margin-block: 0;
+  }
+  .appHeader {
+    padding-block: 0;
+    padding-inline: max(12px, env(safe-area-inset-left))
+      max(12px, env(safe-area-inset-right));
+  }
+  .motion {
+    padding-block: 0;
+    padding-inline: max(12px, env(safe-area-inset-left))
+      max(12px, env(safe-area-inset-right));
+  }
+  .modeFeedback {
+    height: 16px;
+    line-height: 16px;
+  }
+  .keyboardTop {
+    padding-inline: max(12px, env(safe-area-inset-left))
+      max(12px, env(safe-area-inset-right));
+  }
   .key {
-    height: 40px;
-    min-height: 40px;
+    height: clamp(32px, 9dvh, 40px);
+    min-height: 32px;
+  }
+  .row {
+    margin-bottom: 4px;
   }
   .keyboardHint {
     display: none;
   }
   .notes {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto minmax(0, 1fr);
     padding-top: 0;
   }
   #text {
+    grid-column: 1 / -1;
     padding-block: 4px;
   }
   .noteToolbar {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .noteToolbar span {
     display: none;
   }
-  .textMeta {
+  #clear {
+    min-height: 32px;
     padding-block: 4px;
+  }
+  .textMeta {
+    grid-column: 1;
+    grid-row: 1;
+    padding-block: 4px;
+    justify-content: start;
+    gap: 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
