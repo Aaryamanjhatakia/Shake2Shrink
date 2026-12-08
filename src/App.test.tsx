@@ -7,6 +7,7 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { sentence } from "./hooks/useKeyboard";
 import { App } from "./App";
 
 beforeAll(() => {
@@ -283,12 +284,10 @@ it("requires an exact practice sentence and preserves the free note", () => {
   fireEvent.change(select, { target: { value: "practice" } });
   expect(document.activeElement).toBe(screen.getByRole("textbox"));
   click("x");
-  expect(screen.getByRole("textbox").textContent).toBe(
-    "A quiet breeze moves through the trees.",
-  );
-  expect(screen.getByText("Correct the highlighted text")).toBeTruthy();
+  expect(screen.getByRole("textbox").textContent).toBe("x" + sentence.slice(1));
+  expect(screen.getByText('Expected "A"')).toBeTruthy();
   click("backspace");
-  for (const ch of "A quiet breeze moves through the trees.")
+  for (const ch of sentence)
     fireEvent.keyDown(screen.getByRole("textbox"), { key: ch });
   expect(screen.getByText("Complete")).toBeTruthy();
   click("Retry");
@@ -305,13 +304,13 @@ it("scores a complete on-screen sentence even when it takes under five seconds",
     target: { value: "practice" },
   });
   click("shift");
-  const prompt = "A quiet breeze moves through the trees.";
+  const prompt = sentence;
   for (const ch of prompt) {
-    now += 100;
+    now += 20;
     click(ch === " " ? "space" : ch.toLowerCase());
   }
   const expected = Math.round(
-    (prompt.length * 12000) / ((prompt.length - 1) * 100),
+    (prompt.length * 12000) / ((prompt.length - 1) * 20),
   );
   expect(screen.getByText(expected + " WPM")).toBeTruthy();
   click("Retry");
@@ -332,4 +331,80 @@ it("excludes time spent in the background and credits the selected layout", () =
   click("Open settings");
   expect(screen.getByText(/Compact right - 4 WPM/)).toBeTruthy();
   expect(screen.getByText("Full width - No score")).toBeTruthy();
+});
+
+it("keeps Caps Lock through spaces and numeric input, then unlocks", () => {
+  mount();
+  for (const key of [
+    "shift",
+    "shift",
+    "a",
+    "space",
+    "b",
+    "123",
+    "1",
+    "ABC",
+    "c",
+    "shift",
+    "d",
+  ])
+    click(key);
+  expect(screen.getByRole("textbox").textContent).toBe("A B1Cd");
+});
+it("counts overlapping touch contacts once even if only the primary gets a click", () => {
+  mount();
+  const touch = (name: string, id: number, primary: boolean) => {
+    const button = screen.getByRole("button", { name });
+    fireEvent.pointerDown(button, {
+      button: 0,
+      pointerType: "touch",
+      pointerId: id,
+      isPrimary: primary,
+    });
+    return () => {
+      fireEvent.pointerUp(button, { pointerType: "touch", pointerId: id });
+      if (primary) fireEvent.click(button, { detail: 1 });
+    };
+  };
+  const shift = touch("shift", 1, true);
+  const letter = touch("a", 2, false);
+  letter();
+  shift();
+  const space = touch("space", 3, true);
+  space();
+  expect(screen.getByRole("textbox").textContent).toBe("A ");
+});
+it("records hardware typing separately and transfers focus from a control on the first letter", () => {
+  let now = 0;
+  vi.spyOn(performance, "now").mockImplementation(() => now);
+  mount();
+  const toggle = screen.getByRole("button", { name: "Manual layout toggle" });
+  toggle.focus();
+  fireEvent.keyDown(toggle, { key: "A" });
+  expect(document.activeElement).toBe(screen.getByRole("textbox"));
+  now = 3000;
+  fireEvent.keyDown(document.activeElement!, { key: " " });
+  now = 6000;
+  fireEvent.keyDown(document.activeElement!, { key: "B" });
+  expect(screen.getByRole("textbox").textContent).toBe("A B");
+  expect(screen.getByText("6 WPM")).toBeTruthy();
+  click("Open settings");
+  expect(screen.getByText(/Hardware keyboard - 6 WPM/)).toBeTruthy();
+  expect(screen.getByText("Full width - No score")).toBeTruthy();
+});
+
+it("handles the compatibility click after touching the numeric toggle exactly once", () => {
+  mount();
+  const toggle = screen.getByRole("button", { name: "123" });
+  fireEvent.pointerDown(toggle, {
+    pointerType: "touch",
+    button: 0,
+    pointerId: 1,
+    isPrimary: true,
+  });
+  const abc = screen.getByRole("button", { name: "ABC" });
+  fireEvent.pointerUp(abc, { pointerType: "touch", pointerId: 1 });
+  fireEvent.click(abc, { detail: 1 });
+  click("9");
+  expect(screen.getByRole("textbox").textContent).toBe("9");
 });

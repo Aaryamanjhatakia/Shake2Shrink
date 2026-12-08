@@ -21,7 +21,7 @@ export function TypingArea({
       if (caret.bottom > bounds.bottom)
         area.scrollTop += caret.bottom - bounds.bottom;
       if (caret.top < bounds.top) area.scrollTop -= bounds.top - caret.top;
-    } else area.scrollTop = area.scrollHeight;
+    } else area.scrollTop = value ? area.scrollHeight : 0;
   }, [value, practice]);
   return (
     <section className="notes" aria-label="Note">
@@ -29,8 +29,8 @@ export function TypingArea({
         <select
           aria-label="Typing mode"
           value={practice ? "practice" : "free"}
-          onChange={() => {
-            keyboard.changeMode();
+          onChange={(event) => {
+            keyboard.changeMode(event.currentTarget.value === "practice");
             text.current?.focus();
           }}
         >
@@ -63,8 +63,13 @@ export function TypingArea({
               {sentence.slice(0, mismatch < 0 ? value.length : mismatch)}
             </span>
             {mismatch >= 0 && (
-              <mark title={"Typed: " + value.slice(mismatch)}>
-                {sentence.slice(mismatch, value.length)}
+              <mark
+                title={"Expected: " + sentence.slice(mismatch, value.length)}
+              >
+                {value
+                  .slice(mismatch)
+                  .replaceAll(" ", "\u2423")
+                  .replaceAll("\n", "\u21b5")}
               </mark>
             )}
             <span
@@ -85,11 +90,11 @@ export function TypingArea({
             ? value === sentence
               ? "Complete"
               : mismatch >= 0
-                ? "Correct the highlighted text"
+                ? "Expected " + JSON.stringify(sentence[mismatch])
                 : "Copy the sentence"
             : Array.from(value).length + " characters"}
         </span>
-        <span title="Typing speed on the on-screen keyboard">
+        <span title="Typing speed for the current input device">
           {keyboard.wpm ?? "\u2014"} WPM
         </span>
         <button

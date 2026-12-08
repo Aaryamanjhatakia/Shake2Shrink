@@ -128,7 +128,7 @@ h1 span {
   overflow-wrap: anywhere;
   font-size: 21px;
   line-height: 1.65;
-  padding: 20px 0;
+  padding: 4px 0;
   scrollbar-width: thin;
 }
 #text::after {
@@ -211,7 +211,6 @@ h1 span {
 #keyboard {
   padding: 4px max(3px, env(safe-area-inset-right)) 0
     max(3px, env(safe-area-inset-left));
-  transition: width 0.2s ease;
 }
 .row {
   display: flex;
@@ -222,6 +221,7 @@ h1 span {
   padding: 0 4%;
 }
 .key {
+  touch-action: none;
   min-width: 0;
   flex: 1;
   height: 48px;
@@ -407,7 +407,7 @@ input[type="range"] {
     height: 52px;
   }
 }
-@media (max-height: 540px) {
+@media (max-height: 600px), (min-width: 700px) and (max-height: 700px) {
   .workspace {
     height: 100vh;
     height: 100dvh;
@@ -509,4 +509,16 @@ input[type="range"] {
 .practiceCursor {
   border-inline-start: 2px solid var(--accent);
   margin-inline-end: -2px;
+}
+
+@media (max-width: 480px) and (max-height: 600px) {
+  .workspace {
+    min-height: 420px;
+  }
+  .notes {
+    display: flex;
+  }
+  .textMeta {
+    justify-content: space-between;
+  }
 }

@@ -100,6 +100,7 @@ export function App() {
       <Keyboard
         numeric={keyboard.numeric}
         shift={keyboard.shift}
+        capsLock={keyboard.capsLock}
         compact={compact}
         width={width}
         hand={hand}

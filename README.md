@@ -77,7 +77,7 @@ The manual toggle verifies layout only, not sensor detection.
 
 Physical iPhone regression checks remain outstanding for this version, including Safari browser chrome, home-indicator insets, motion permission, real shakes, cooldown, accidental activation, and background/resume.
 
-The keyboard works only inside this page; it is not a system keyboard. Holding hand is selected manually. There is no autocorrect or arbitrary caret placement yet. Holding backspace deletes repeatedly. Hand, compact width, and sensitivity persist across reloads when browser storage is available. Entered text resets on reload. The writing area is read-only to avoid opening the native phone keyboard; use the custom keys. Physical-phone regression tests remain necessary after changes.
+The keyboard works only inside this page; it is not a system keyboard. Holding hand is selected manually. There is no autocorrect or arbitrary caret placement yet. Tap Shift once for the next capital, double-tap it for Caps Lock, and tap again to unlock. Holding backspace deletes repeatedly. Hand, compact width, and sensitivity persist across reloads when browser storage is available. Entered text resets on reload. The writing area is read-only to avoid opening the native phone keyboard; use the custom keys. Physical-phone regression tests remain necessary after changes.
 
 ## Privacy
 
@@ -91,6 +91,6 @@ Later evaluation will compare full-width typing, manual compact-mode activation,
 
 Choose Free typing for a note or Sentence practice to copy the same prompt using each layout. Correct highlighted mistakes with backspace. Retry starts the sentence again. Switching activities preserves the note and practice progress for this visit.
 
-WPM uses five characters per word and measures from the first on-screen edit to the last. A score appears after five seconds of typing. Completing the whole sentence in one uninterrupted on-screen run also produces a score for faster attempts. Spaces count, deletions remove credit, and practice credits only the matching prefix. Ten seconds without an edit ends the run at the last edit. The next run starts fresh. Reset WPM clears all speed measurements immediately and preserves the text.
+WPM uses five characters per word and measures from the first edit to the last. A score appears after five seconds of typing. Completing the whole sentence in one uninterrupted run also produces a score for faster attempts. Spaces count, deletions remove credit, and practice credits only the matching prefix. Ten seconds without an edit ends the run at the last edit. The next run starts fresh. Reset WPM clears all speed measurements immediately and preserves the text.
 
-Settings shows time-weighted speeds and measured time for full width, compact left, and compact right within the selected activity. Changing layout, opening Settings, or leaving the tab ends the run. Hardware typing is available but excluded from speed measurements.
+Settings shows time-weighted speeds and measured time for full width, compact left, and compact right within the selected activity. Changing layout, opening Settings, or leaving the tab ends the run. Hardware typing has a separate score. Switching input devices starts a new measurement.

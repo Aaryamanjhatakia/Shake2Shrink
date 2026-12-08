@@ -4,6 +4,7 @@ import type { Hand } from "../types";
 interface Props {
   numeric: boolean;
   shift: boolean;
+  capsLock: boolean;
   compact: boolean;
   width: number;
   hand: Hand;
@@ -33,6 +34,7 @@ const labels: Record<string, string> = {
 export function Keyboard({
   numeric,
   shift,
+  capsLock,
   compact,
   width,
   hand,
@@ -40,11 +42,17 @@ export function Keyboard({
   onPress,
   onToggle,
 }: Props) {
+  const pointerType = useRef("");
+  const repeatPointer = useRef<number | null>(null);
+  function focusText() {
+    document.getElementById("text")?.focus({ preventScroll: true });
+  }
   const timer = useRef<number | undefined>(undefined);
   const repeated = useRef(false);
   function stopRepeat() {
     window.clearTimeout(timer.current);
     timer.current = undefined;
+    repeatPointer.current = null;
   }
   useEffect(() => {
     function stopWhenHidden() {
@@ -58,8 +66,9 @@ export function Keyboard({
       document.removeEventListener("visibilitychange", stopWhenHidden);
     };
   }, []);
-  function startRepeat() {
+  function startRepeat(pointerId: number) {
     stopRepeat();
+    repeatPointer.current = pointerId;
     repeated.current = false;
     function erase() {
       repeated.current = true;
@@ -76,7 +85,10 @@ export function Keyboard({
         </span>
         <button
           id="toggle"
-          onClick={onToggle}
+          onClick={(event) => {
+            onToggle();
+            if (event.detail > 0) focusText();
+          }}
           aria-label="Manual layout toggle"
         >
           {compact ? "Full width" : "One-handed"} <span>· manual</span>
@@ -88,7 +100,10 @@ export function Keyboard({
             <button
               className="restoreButton"
               aria-label="Restore full width"
-              onClick={onToggle}
+              onClick={(event) => {
+                onToggle();
+                if (event.detail > 0) focusText();
+              }}
             >
               <span aria-hidden="true">{hand === "right" ? "→" : "←"}</span>
             </button>
@@ -106,7 +121,7 @@ export function Keyboard({
             <div className="row" key={index}>
               {row.map((key) => (
                 <button
-                  key={key}
+                  key={key === "ABC" ? "123" : key}
                   type="button"
                   className={[
                     "key",
@@ -114,32 +129,63 @@ export function Keyboard({
                       key,
                     ) && "special",
                     key === "space" && "space",
-                    key === "shift" && shift && "active",
+                    key === "shift" && (shift || capsLock) && "active",
                   ]
                     .filter(Boolean)
                     .join(" ")}
                   aria-label={key}
-                  aria-pressed={key === "shift" ? shift : undefined}
+                  aria-pressed={key === "shift" ? shift || capsLock : undefined}
+                  title={
+                    key === "shift"
+                      ? capsLock
+                        ? "Caps Lock on. Tap to unlock."
+                        : "Shift. Double-tap for Caps Lock."
+                      : undefined
+                  }
                   onPointerDown={(event) => {
-                    if (
-                      key === "backspace" &&
-                      event.isPrimary &&
-                      event.button === 0
-                    ) {
-                      if (
-                        event.currentTarget.hasPointerCapture?.(event.pointerId)
-                      )
-                        event.currentTarget.releasePointerCapture(
-                          event.pointerId,
-                        );
-                      startRepeat();
+                    const button = event.currentTarget;
+                    if (event.button !== 0) return;
+                    pointerType.current = event.pointerType;
+                    if (event.pointerType === "touch") {
+                      event.preventDefault();
+                      if (key !== "backspace") {
+                        onPress(key);
+                        focusText();
+                        return;
+                      }
+                    }
+                    if (key === "backspace") {
+                      if (button.hasPointerCapture?.(event.pointerId))
+                        button.releasePointerCapture(event.pointerId);
+                      startRepeat(event.pointerId);
                     }
                   }}
-                  onPointerUp={stopRepeat}
-                  onPointerLeave={stopRepeat}
-                  onPointerCancel={stopRepeat}
+                  onPointerUp={(event) => {
+                    if (
+                      key !== "backspace" ||
+                      repeatPointer.current !== event.pointerId
+                    )
+                      return;
+                    stopRepeat();
+                    if (event.pointerType === "touch" && !repeated.current) {
+                      onPress(key);
+                      focusText();
+                    }
+                  }}
+                  onPointerLeave={(event) => {
+                    if (repeatPointer.current === event.pointerId) stopRepeat();
+                  }}
+                  onPointerCancel={(event) => {
+                    if (repeatPointer.current === event.pointerId) stopRepeat();
+                  }}
                   onBlur={key === "backspace" ? stopRepeat : undefined}
                   onClick={(event) => {
+                    if (
+                      event.detail > 0 &&
+                      ((event.nativeEvent as PointerEvent).pointerType ||
+                        pointerType.current) === "touch"
+                    )
+                      return;
                     if (
                       key !== "backspace" ||
                       event.detail === 0 ||
@@ -147,13 +193,13 @@ export function Keyboard({
                     )
                       onPress(key);
                     repeated.current = false;
-                    if (event.detail > 0)
-                      document
-                        .getElementById("text")
-                        ?.focus({ preventScroll: true });
+                    if (event.detail > 0) focusText();
                   }}
                 >
-                  {labels[key] || (shift ? key.toUpperCase() : key)}
+                  {key === "shift" && capsLock
+                    ? "\u21ea"
+                    : labels[key] ||
+                      (shift || capsLock ? key.toUpperCase() : key)}
                 </button>
               ))}
             </div>

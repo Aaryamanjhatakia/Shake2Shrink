@@ -1,8 +1,9 @@
 import { useReducer, useEffect } from "react";
-export const sentence = "A quiet breeze moves through the trees.";
+export const sentence =
+  "A quiet breeze moved through the open window as the last train crossed the river, and the friends at the kitchen table paused their conversation to watch its lights disappear into the evening mist.";
 const layouts = ["Full width", "Compact left", "Compact right"] as const;
 type Layout = (typeof layouts)[number];
-type Run = { start: number; last: number; chars: number };
+type Run = { start: number; last: number; chars: number; physical: boolean };
 type Total = { chars: number; ms: number };
 type State = {
   value: string;
@@ -10,6 +11,8 @@ type State = {
   practice: boolean;
   layout: Layout;
   shift: boolean;
+  capsLock: boolean;
+  shiftTap: number | null;
   numeric: boolean;
   run: Run | null;
   previous: number | null;
@@ -19,7 +22,8 @@ type Action =
   | { type: "edit"; key: string; physical: boolean; now: number }
   | { type: "idle"; last: number }
   | { type: "boundary"; layout: Layout }
-  | { type: "mode" | "reset" | "clear" };
+  | { type: "mode"; practice: boolean }
+  | { type: "reset" | "clear" };
 function wpm(chars: number, ms: number) {
   return Math.round((chars * 12000) / ms);
 }
@@ -29,7 +33,7 @@ function finish(s: State, completeTrial = false): State {
   const ms = r.last - r.start;
   if (ms <= 0 || (ms < 5000 && !completeTrial))
     return { ...s, run: null, previous: null };
-  const id = String(s.practice) + s.layout;
+  const id = String(s.practice) + (r.physical ? "Hardware keyboard" : s.layout);
   const prior = s.totals[id] ?? { chars: 0, ms: 0 };
   return {
     ...s,
@@ -49,14 +53,17 @@ function prefix(value: string) {
 function reducer(s: State, a: Action): State {
   switch (a.type) {
     case "mode":
+      if (a.practice === s.practice) return s;
       return {
         ...finish(s),
-        practice: !s.practice,
+        practice: a.practice,
         value: s.other,
         other: s.value,
         previous: null,
         numeric: false,
         shift: false,
+        capsLock: false,
+        shiftTap: null,
       };
     case "boundary": {
       const ended = finish(s);
@@ -74,6 +81,8 @@ function reducer(s: State, a: Action): State {
         value: "",
         previous: null,
         shift: false,
+        capsLock: false,
+        shiftTap: null,
         numeric: false,
       };
     case "idle":
@@ -81,7 +90,11 @@ function reducer(s: State, a: Action): State {
   }
   const { key, physical, now } = a;
   if (s.practice && s.value === sentence) return s;
-  if (key === "shift") return { ...s, shift: !s.shift };
+  if (key === "shift") {
+    const lock = !s.capsLock && s.shiftTap !== null && now - s.shiftTap <= 450;
+    const shift = !s.capsLock && !s.shift && !lock;
+    return { ...s, capsLock: lock, shift, shiftTap: shift ? now : null };
+  }
   if (key === "123" || key === "ABC") return { ...s, numeric: !s.numeric };
   const erase = key === "backspace";
   const char =
@@ -89,7 +102,7 @@ function reducer(s: State, a: Action): State {
       ? "\n"
       : key === "space"
         ? " "
-        : !physical && s.shift
+        : s.shift || s.capsLock
           ? key.toUpperCase()
           : key;
   const value = erase
@@ -97,14 +110,15 @@ function reducer(s: State, a: Action): State {
     : s.value + char;
   if (s.value === value || (s.practice && value.length > sentence.length))
     return s;
-  if (physical || (s.run && now - s.run.last >= 10000)) s = finish(s);
+  if (s.run && (s.run.physical !== physical || now - s.run.last >= 10000))
+    s = finish(s);
   const next = {
     ...s,
     value,
-    shift:
-      physical || erase || key === "enter" || key === "space" ? s.shift : false,
+    shiftTap: null,
+    shift: erase || key === "enter" || key === "space" ? s.shift : false,
   };
-  if (physical || (!s.run && erase)) return next;
+  if (!s.run && erase) return next;
   const delta = s.practice
     ? prefix(value) - prefix(s.value)
     : erase
@@ -113,6 +127,7 @@ function reducer(s: State, a: Action): State {
   next.run = {
     start: s.run?.start ?? now,
     last: now,
+    physical,
     chars: Math.max(0, (s.run?.chars ?? 0) + delta),
   };
   return s.practice && value === sentence
@@ -126,6 +141,8 @@ export function useKeyboard(paused = false, layout: Layout = "Full width") {
     practice: false,
     layout,
     shift: false,
+    capsLock: false,
+    shiftTap: null,
     numeric: false,
     previous: null,
     run: null,
@@ -170,6 +187,13 @@ export function useKeyboard(paused = false, layout: Layout = "Full width") {
         )
           return;
       }
+      if (
+        event.key.length === 1 &&
+        event.key !== " " &&
+        event.target instanceof Element &&
+        event.target.closest("button,summary")
+      )
+        document.getElementById("text")?.focus({ preventScroll: true });
       if (event.key === "Backspace" || event.key === "Enter") {
         event.preventDefault();
         dispatch({
@@ -198,7 +222,7 @@ export function useKeyboard(paused = false, layout: Layout = "Full width") {
   return {
     ...state,
     wpm: run ? (ms >= 5000 ? wpm(run.chars, ms) : null) : state.previous,
-    summary: layouts.map((layout) => {
+    summary: [...layouts, "Hardware keyboard"].map((layout) => {
       const t = totals[String(state.practice) + layout];
       return t
         ? layout +
@@ -213,6 +237,6 @@ export function useKeyboard(paused = false, layout: Layout = "Full width") {
       dispatch({ type: "edit", key, physical: false, now: performance.now() }),
     reset: () => dispatch({ type: "reset" }),
     clear: () => dispatch({ type: "clear" }),
-    changeMode: () => dispatch({ type: "mode" }),
+    changeMode: (practice: boolean) => dispatch({ type: "mode", practice }),
   };
 }
