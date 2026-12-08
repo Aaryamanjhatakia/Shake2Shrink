@@ -47,10 +47,15 @@ export function Keyboard({
     timer.current = undefined;
   }
   useEffect(() => {
+    function stopWhenHidden() {
+      if (document.hidden) stopRepeat();
+    }
+    document.addEventListener("visibilitychange", stopWhenHidden);
     window.addEventListener("blur", stopRepeat);
     return () => {
       stopRepeat();
       window.removeEventListener("blur", stopRepeat);
+      document.removeEventListener("visibilitychange", stopWhenHidden);
     };
   }, []);
   function startRepeat() {
@@ -142,6 +147,10 @@ export function Keyboard({
                     )
                       onPress(key);
                     repeated.current = false;
+                    if (event.detail > 0)
+                      document
+                        .getElementById("text")
+                        ?.focus({ preventScroll: true });
                   }}
                 >
                   {labels[key] || (shift ? key.toUpperCase() : key)}

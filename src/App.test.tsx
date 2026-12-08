@@ -281,7 +281,11 @@ it("requires an exact practice sentence and preserves the free note", () => {
   click("q");
   const select = screen.getByRole("combobox", { name: "Typing mode" });
   fireEvent.change(select, { target: { value: "practice" } });
+  expect(document.activeElement).toBe(screen.getByRole("textbox"));
   click("x");
+  expect(screen.getByRole("textbox").textContent).toBe(
+    "A quiet breeze moves through the trees.",
+  );
   expect(screen.getByText("Correct the highlighted text")).toBeTruthy();
   click("backspace");
   for (const ch of "A quiet breeze moves through the trees.")
@@ -291,4 +295,41 @@ it("requires an exact practice sentence and preserves the free note", () => {
   expect(screen.getByText("Copy the sentence")).toBeTruthy();
   fireEvent.change(select, { target: { value: "free" } });
   expect(screen.getByRole("textbox").textContent).toBe("q");
+});
+
+it("scores a complete on-screen sentence even when it takes under five seconds", () => {
+  let now = 0;
+  vi.spyOn(performance, "now").mockImplementation(() => now);
+  mount();
+  fireEvent.change(screen.getByRole("combobox"), {
+    target: { value: "practice" },
+  });
+  click("shift");
+  const prompt = "A quiet breeze moves through the trees.";
+  for (const ch of prompt) {
+    now += 100;
+    click(ch === " " ? "space" : ch.toLowerCase());
+  }
+  const expected = Math.round(
+    (prompt.length * 12000) / ((prompt.length - 1) * 100),
+  );
+  expect(screen.getByText(expected + " WPM")).toBeTruthy();
+  click("Retry");
+  expect(document.activeElement).toBe(screen.getByRole("textbox"));
+});
+it("excludes time spent in the background and credits the selected layout", () => {
+  let now = 100;
+  vi.spyOn(performance, "now").mockImplementation(() => now);
+  mount();
+  click("Manual layout toggle");
+  click("a");
+  now += 6000;
+  click("b");
+  vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+  fireEvent(document, new Event("visibilitychange"));
+  now += 2000;
+  click("c");
+  click("Open settings");
+  expect(screen.getByText(/Compact right - 4 WPM/)).toBeTruthy();
+  expect(screen.getByText("Full width - No score")).toBeTruthy();
 });

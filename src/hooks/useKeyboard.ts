@@ -23,11 +23,12 @@ type Action =
 function wpm(chars: number, ms: number) {
   return Math.round((chars * 12000) / ms);
 }
-function finish(s: State): State {
+function finish(s: State, completeTrial = false): State {
   const r = s.run;
   if (!r) return s;
   const ms = r.last - r.start;
-  if (ms < 5000) return { ...s, run: null, previous: null };
+  if (ms <= 0 || (ms < 5000 && !completeTrial))
+    return { ...s, run: null, previous: null };
   const id = String(s.practice) + s.layout;
   const prior = s.totals[id] ?? { chars: 0, ms: 0 };
   return {
@@ -94,7 +95,8 @@ function reducer(s: State, a: Action): State {
   const value = erase
     ? Array.from(s.value).slice(0, -1).join("")
     : s.value + char;
-  if (s.value === value) return s;
+  if (s.value === value || (s.practice && value.length > sentence.length))
+    return s;
   if (physical || (s.run && now - s.run.last >= 10000)) s = finish(s);
   const next = {
     ...s,
@@ -113,7 +115,9 @@ function reducer(s: State, a: Action): State {
     last: now,
     chars: Math.max(0, (s.run?.chars ?? 0) + delta),
   };
-  return s.practice && value === sentence ? finish(next) : next;
+  return s.practice && value === sentence
+    ? finish(next, next.run.chars === sentence.length)
+    : next;
 }
 export function useKeyboard(paused = false, layout: Layout = "Full width") {
   const [state, dispatch] = useReducer(reducer, {
@@ -133,15 +137,30 @@ export function useKeyboard(paused = false, layout: Layout = "Full width") {
   useEffect(() => {
     const run = state.run;
     if (!run) return;
+    const endOnHide = () => {
+      if (document.hidden) dispatch({ type: "idle", last: run.last });
+    };
+    document.addEventListener("visibilitychange", endOnHide);
     const timer = window.setTimeout(
       () => dispatch({ type: "idle", last: run.last }),
       Math.max(0, 10000 - (performance.now() - run.last)),
     );
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", endOnHide);
+    };
   }, [state.run]);
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (paused || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (
+        paused ||
+        event.isComposing ||
+        event.defaultPrevented ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey
+      )
+        return;
       if (event.target instanceof Element) {
         if (event.target.matches("input,textarea,select")) return;
         // Leave the native activation keys available when a control has focus.

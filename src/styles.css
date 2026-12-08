@@ -505,3 +505,8 @@ input[type="range"] {
 .noteToolbar {
   gap: 10px;
 }
+
+.practiceCursor {
+  border-inline-start: 2px solid var(--accent);
+  margin-inline-end: -2px;
+}

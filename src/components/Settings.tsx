@@ -127,8 +127,8 @@ export function Settings({
           <p key={line}>{line}</p>
         ))}
         <p className="note">
-          On-screen typing only. Scores use runs of at least 5 seconds. A
-          10-second pause ends a run.
+          On-screen typing only. Scores use runs of at least 5 seconds or a
+          complete on-screen sentence. A 10-second pause ends a run.
         </p>
       </section>
       <section className="diagnostics" aria-label="Motion diagnostics">
