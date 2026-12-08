@@ -50,7 +50,14 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [feedback, setFeedback] = useState("");
   const settingsButton = useRef<HTMLButtonElement>(null);
-  const keyboard = useKeyboard(settingsOpen);
+  const keyboard = useKeyboard(
+    settingsOpen,
+    compact
+      ? hand === "left"
+        ? "Compact left"
+        : "Compact right"
+      : "Full width",
+  );
   const toggleLayout = () => setCompact((value) => !value);
   const motion = useMotion(sensitivity, toggleLayout);
   const previousMode = useRef(compact);
@@ -85,7 +92,7 @@ export function App() {
           Settings
         </button>
       </header>
-      <TypingArea value={keyboard.value} onClear={keyboard.clear} />
+      <TypingArea keyboard={keyboard} />
       <MotionStatus motion={motion} />
       <div className="modeFeedback" role="status" aria-live="polite">
         {feedback}
@@ -101,6 +108,8 @@ export function App() {
         onToggle={toggleLayout}
       />
       <Settings
+        summary={keyboard.summary}
+        practice={keyboard.practice}
         open={settingsOpen}
         onClose={() => {
           setSettingsOpen(false);

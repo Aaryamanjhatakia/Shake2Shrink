@@ -1,40 +1,144 @@
-import { useEffect, useReducer } from "react";
-
-interface KeyboardState {
+import { useReducer, useEffect } from "react";
+export const sentence = "A quiet breeze moves through the trees.";
+const layouts = ["Full width", "Compact left", "Compact right"] as const;
+type Layout = (typeof layouts)[number];
+type Run = { start: number; last: number; chars: number };
+type Total = { chars: number; ms: number };
+type State = {
   value: string;
+  other: string;
+  practice: boolean;
+  layout: Layout;
   shift: boolean;
   numeric: boolean;
-}
+  run: Run | null;
+  previous: number | null;
+  totals: Record<string, Total>;
+};
 type Action =
-  | { type: "key"; key: string }
-  | { type: "physical"; key: string }
-  | { type: "clear" };
-
-function reducer(state: KeyboardState, action: Action): KeyboardState {
-  if (action.type === "clear") return { ...state, value: "" };
-  if (action.type === "physical")
-    return { ...state, value: state.value + action.key };
-  const key = action.key;
-  if (key === "shift") return { ...state, shift: !state.shift };
-  if (key === "123" || key === "ABC")
-    return { ...state, numeric: !state.numeric };
-  if (key === "backspace")
-    return { ...state, value: Array.from(state.value).slice(0, -1).join("") };
-  if (key === "space" || key === "enter")
-    return { ...state, value: state.value + (key === "space" ? " " : "\n") };
+  | { type: "edit"; key: string; physical: boolean; now: number }
+  | { type: "idle"; last: number }
+  | { type: "boundary"; layout: Layout }
+  | { type: "mode" | "reset" | "clear" };
+function wpm(chars: number, ms: number) {
+  return Math.round((chars * 12000) / ms);
+}
+function finish(s: State): State {
+  const r = s.run;
+  if (!r) return s;
+  const ms = r.last - r.start;
+  if (ms < 5000) return { ...s, run: null, previous: null };
+  const id = String(s.practice) + s.layout;
+  const prior = s.totals[id] ?? { chars: 0, ms: 0 };
   return {
-    ...state,
-    value: state.value + (state.shift ? key.toUpperCase() : key),
-    shift: false,
+    ...s,
+    run: null,
+    previous: wpm(r.chars, ms),
+    totals: {
+      ...s.totals,
+      [id]: { chars: prior.chars + r.chars, ms: prior.ms + ms },
+    },
   };
 }
-
-export function useKeyboard(paused = false) {
+function prefix(value: string) {
+  let i = 0;
+  while (i < value.length && value[i] === sentence[i]) i++;
+  return i;
+}
+function reducer(s: State, a: Action): State {
+  switch (a.type) {
+    case "mode":
+      return {
+        ...finish(s),
+        practice: !s.practice,
+        value: s.other,
+        other: s.value,
+        previous: null,
+        numeric: false,
+        shift: false,
+      };
+    case "boundary": {
+      const ended = finish(s);
+      return {
+        ...ended,
+        layout: a.layout,
+        previous: a.layout === s.layout ? ended.previous : null,
+      };
+    }
+    case "reset":
+      return { ...s, run: null, previous: null, totals: {} };
+    case "clear":
+      return {
+        ...finish(s),
+        value: "",
+        previous: null,
+        shift: false,
+        numeric: false,
+      };
+    case "idle":
+      return s.run?.last === a.last ? finish(s) : s;
+  }
+  const { key, physical, now } = a;
+  if (s.practice && s.value === sentence) return s;
+  if (key === "shift") return { ...s, shift: !s.shift };
+  if (key === "123" || key === "ABC") return { ...s, numeric: !s.numeric };
+  const erase = key === "backspace";
+  const char =
+    key === "enter"
+      ? "\n"
+      : key === "space"
+        ? " "
+        : !physical && s.shift
+          ? key.toUpperCase()
+          : key;
+  const value = erase
+    ? Array.from(s.value).slice(0, -1).join("")
+    : s.value + char;
+  if (s.value === value) return s;
+  if (physical || (s.run && now - s.run.last >= 10000)) s = finish(s);
+  const next = {
+    ...s,
+    value,
+    shift:
+      physical || erase || key === "enter" || key === "space" ? s.shift : false,
+  };
+  if (physical || (!s.run && erase)) return next;
+  const delta = s.practice
+    ? prefix(value) - prefix(s.value)
+    : erase
+      ? -1
+      : Array.from(char).length;
+  next.run = {
+    start: s.run?.start ?? now,
+    last: now,
+    chars: Math.max(0, (s.run?.chars ?? 0) + delta),
+  };
+  return s.practice && value === sentence ? finish(next) : next;
+}
+export function useKeyboard(paused = false, layout: Layout = "Full width") {
   const [state, dispatch] = useReducer(reducer, {
     value: "",
+    other: "",
+    practice: false,
+    layout,
     shift: false,
     numeric: false,
+    previous: null,
+    run: null,
+    totals: {},
   });
+  useEffect(() => {
+    dispatch({ type: "boundary", layout });
+  }, [paused, layout]);
+  useEffect(() => {
+    const run = state.run;
+    if (!run) return;
+    const timer = window.setTimeout(
+      () => dispatch({ type: "idle", last: run.last }),
+      Math.max(0, 10000 - (performance.now() - run.last)),
+    );
+    return () => window.clearTimeout(timer);
+  }, [state.run]);
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (paused || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -50,20 +154,46 @@ export function useKeyboard(paused = false) {
       if (event.key === "Backspace" || event.key === "Enter") {
         event.preventDefault();
         dispatch({
-          type: "key",
+          type: "edit",
+          physical: true,
+          now: performance.now(),
           key: event.key === "Backspace" ? "backspace" : "enter",
         });
       } else if (event.key.length === 1) {
         event.preventDefault();
-        dispatch({ type: "physical", key: event.key });
+        dispatch({
+          type: "edit",
+          physical: true,
+          now: performance.now(),
+          key: event.key,
+        });
       }
     }
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [paused]);
+
+  const { run } = state;
+  const ms = run ? run.last - run.start : 0;
+  const totals = finish(state).totals;
   return {
     ...state,
-    press: (key: string) => dispatch({ type: "key", key }),
+    wpm: run ? (ms >= 5000 ? wpm(run.chars, ms) : null) : state.previous,
+    summary: layouts.map((layout) => {
+      const t = totals[String(state.practice) + layout];
+      return t
+        ? layout +
+            " - " +
+            wpm(t.chars, t.ms) +
+            " WPM (" +
+            (t.ms / 1000).toFixed(1) +
+            " s)"
+        : layout + " - No score";
+    }),
+    press: (key: string) =>
+      dispatch({ type: "edit", key, physical: false, now: performance.now() }),
+    reset: () => dispatch({ type: "reset" }),
     clear: () => dispatch({ type: "clear" }),
+    changeMode: () => dispatch({ type: "mode" }),
   };
 }

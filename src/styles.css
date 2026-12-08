@@ -479,3 +479,29 @@ input[type="range"] {
     scroll-behavior: auto !important;
   }
 }
+
+.noteToolbar select {
+  font: inherit;
+  color: var(--text);
+  background: var(--keyboard);
+  padding: 5px;
+  border-radius: 5px;
+}
+.prompt {
+  color: var(--muted);
+  opacity: 0.75;
+}
+#text mark {
+  background: #763843;
+  color: white;
+}
+.textMeta button {
+  min-height: 28px;
+  padding: 2px 4px;
+}
+#text[data-practice="true"]::after {
+  display: none;
+}
+.noteToolbar {
+  gap: 10px;
+}

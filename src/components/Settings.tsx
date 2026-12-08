@@ -3,6 +3,8 @@ import type { useMotion } from "../hooks/useMotion";
 import type { Hand } from "../types";
 
 interface Props {
+  summary: string[];
+  practice: boolean;
   open: boolean;
   onClose: () => void;
   motion: ReturnType<typeof useMotion>;
@@ -14,6 +16,8 @@ interface Props {
   onSensitivityChange: (sensitivity: number) => void;
 }
 export function Settings({
+  summary,
+  practice,
   open,
   onClose,
   motion,
@@ -117,6 +121,16 @@ export function Settings({
         Hand alignment is selected manually in this prototype. Typed text stays
         on this page.
       </p>
+      <section aria-label="Typing speed comparison">
+        <h3>{practice ? "Sentence practice" : "Free typing"} speeds</h3>
+        {summary.map((line) => (
+          <p key={line}>{line}</p>
+        ))}
+        <p className="note">
+          On-screen typing only. Scores use runs of at least 5 seconds. A
+          10-second pause ends a run.
+        </p>
+      </section>
       <section className="diagnostics" aria-label="Motion diagnostics">
         <h3>Motion diagnostics</h3>
         <p>{motion.status.title}</p>

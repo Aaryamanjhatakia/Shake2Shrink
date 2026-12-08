@@ -86,3 +86,11 @@ Application code keeps entered text in page memory and does not send it to a ser
 ## Research plan
 
 Later evaluation will compare full-width typing, manual compact-mode activation, and shake activation. Planned measures include activation time, typing speed, text errors, accidental activation, and perceived comfort. Evaluation is deferred until after the progress presentation.
+
+## Typing speed and sentence practice
+
+Choose Free typing for a note or Sentence practice to copy the same prompt using each layout. Correct highlighted mistakes with backspace. Retry starts the sentence again. Switching activities preserves the note and practice progress for this visit.
+
+WPM uses five characters per word and measures from the first on-screen edit to the last. A score appears after five seconds of typing. Spaces count, deletions remove credit, and practice credits only the matching prefix. Ten seconds without an edit ends the run at the last edit. The next run starts fresh. Reset WPM clears all speed measurements immediately and preserves the text.
+
+Settings shows time-weighted speeds and measured time for full width, compact left, and compact right within the selected activity. Changing layout or opening Settings ends the run. Hardware typing is available but excluded from speed measurements.

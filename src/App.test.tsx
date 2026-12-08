@@ -251,3 +251,44 @@ describe("keyboard migration", () => {
     sample(20);
   });
 });
+
+it("freezes a measured run, starts a fresh one after idle, and resets immediately", () => {
+  vi.useFakeTimers();
+  let now = 0;
+  vi.spyOn(performance, "now").mockImplementation(() => now);
+  mount();
+  for (const ch of "abcde") click(ch);
+  now = 6000;
+  click("f");
+  expect(screen.getByText("12 WPM")).toBeTruthy();
+  now = 16000;
+  act(() => {
+    vi.advanceTimersByTime(10000);
+  });
+  expect(screen.getByText("12 WPM")).toBeTruthy();
+  click("g");
+  expect(screen.queryByText("12 WPM")).toBeNull();
+  click("Open settings");
+  expect(screen.getByText(/Full width .*12 WPM/)).toBeTruthy();
+  click("Close settings");
+  click("Reset WPM");
+  expect(screen.getByRole("textbox").textContent).toBe("abcdefg");
+  click("Open settings");
+  expect(screen.queryByText(/12 WPM/)).toBeNull();
+});
+it("requires an exact practice sentence and preserves the free note", () => {
+  mount();
+  click("q");
+  const select = screen.getByRole("combobox", { name: "Typing mode" });
+  fireEvent.change(select, { target: { value: "practice" } });
+  click("x");
+  expect(screen.getByText("Correct the highlighted text")).toBeTruthy();
+  click("backspace");
+  for (const ch of "A quiet breeze moves through the trees.")
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: ch });
+  expect(screen.getByText("Complete")).toBeTruthy();
+  click("Retry");
+  expect(screen.getByText("Copy the sentence")).toBeTruthy();
+  fireEvent.change(select, { target: { value: "free" } });
+  expect(screen.getByRole("textbox").textContent).toBe("q");
+});
