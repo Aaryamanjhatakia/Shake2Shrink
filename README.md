@@ -4,7 +4,7 @@ A functional web prototype for an HCI project exploring gesture-activated one-ha
 
 Type on the custom keyboard, shake the phone to shrink it toward your selected hand, and shake again to restore full width.
 
-[Source code on GitHub](https://github.com/Aaryamanjhatakia/Shake2Shrink) | [Guide to the code](#code-structure)
+[Guide to the code](#code-structure)
 
 ## Status
 
