@@ -4,6 +4,8 @@ A functional web prototype for an HCI project exploring gesture-activated one-ha
 
 Type on the custom keyboard, shake the phone to shrink it toward your selected hand, and shake again to restore full width.
 
+[Source code on GitHub](https://github.com/Aaryamanjhatakia/Shake2Shrink) | [Guide to the code](#code-structure)
+
 ## Status
 
 The prototype uses React, TypeScript, and Vite. On December 8, 2026, the project owner retested the updated keyboard in iPhone Safari over HTTPS and reported that typing worked well after the duplicate-tap fix. A participant study is planned.
@@ -47,16 +49,24 @@ npm run format       # Format source and configuration
 
 Motion testing on a phone requires HTTPS. An HTTP LAN address or local file is not a substitute. The development and preview servers are for local checks; use an HTTPS deployment for physical-phone testing.
 
-## Architecture
+## Code structure
 
-- `src/App.tsx`: page composition and shared layout/settings state
-- `src/components/`: keyboard, settings, typing area, and motion status
-- `src/hooks/useKeyboard.ts`: text entry and physical keyboard events
-- `src/hooks/useMotion.ts`: permission handling, sensor subscription, status, and lifecycle cleanup
-- `src/motion/shakeDetector.ts`: gravity filtering, two-peak detection, and cooldown
-- `src/styles.css`: existing responsive layout and reduced-motion styling
-- `src/**/*.test.tsx` and `src/**/*.test.ts`: migration regression checks
-- `index.html`, `vite.config.ts`, `tsconfig.json`: entry point and tooling
+Start with [src/App.tsx](src/App.tsx) to see how the keyboard, typing area, settings, and motion status fit together.
+
+| Location | Responsibility |
+| --- | --- |
+| [index.html](index.html) and [src/main.tsx](src/main.tsx) | Provide the page entry point and mount the React app. |
+| [src/App.tsx](src/App.tsx) | Connects the components and hooks, manages keyboard layout, and loads and saves user preferences. |
+| [src/components/](src/components/) | `Keyboard.tsx` renders the keys. `TypingArea.tsx` displays the note or practice sentence and typing speed. `Settings.tsx` presents preferences and speed comparisons. `MotionStatus.tsx` displays sensor status and motion controls. |
+| [src/hooks/useKeyboard.ts](src/hooks/useKeyboard.ts) | Handles edits from the on-screen and physical keyboards, tracks sentence progress, and calculates WPM. |
+| [src/hooks/useMotion.ts](src/hooks/useMotion.ts) and [src/motion/shakeDetector.ts](src/motion/shakeDetector.ts) | The hook handles motion permission and sensor listeners. The detector filters gravity, looks for two acceleration peaks, and enforces a cooldown between shakes. |
+| [src/styles.css](src/styles.css) and [src/types.ts](src/types.ts) | Define responsive layouts and reduced-motion styling, and provide shared TypeScript types, respectively. |
+| [src/App.test.tsx](src/App.test.tsx) and [src/motion/shakeDetector.test.ts](src/motion/shakeDetector.test.ts) | Cover app interactions and shake detection with simulated sensor readings. |
+| [vite.config.ts](vite.config.ts), [tsconfig.json](tsconfig.json), and [package.json](package.json) | Configure Vite, TypeScript, and the commands listed under Development. |
+
+**Following a keystroke.** When a user taps a letter, `Keyboard.tsx` calls the input handler supplied by `App.tsx`. The keyboard hook updates the text and typing measurements, and the typing area displays the result.
+
+**Following a shake.** The motion hook passes sensor samples to the detector. When the detector recognizes a shake, the hook calls the same layout toggle used by the manual control. React then renders the keyboard at full width or aligned to the selected hand.
 
 React owns the UI and its state. Sensor listeners and timers are cleaned up when paused or unmounted. Text stays in memory and keyboard preferences use local browser storage; there is no backend or evaluation logging.
 
